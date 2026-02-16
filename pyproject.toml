@@ -1,0 +1,49 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "captcha-solver"
+dynamic = ["version"]
+description = "PyTorch-based CAPTCHA recognition using CNN+BiLSTM+CTC"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+authors = [
+    { name = "Jungho Lee" },
+]
+keywords = ["captcha", "ocr", "pytorch", "deep-learning", "crnn", "ctc"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = [
+    "torch>=2.0",
+    "torchvision>=0.15",
+    "Pillow>=9.0",
+    "numpy>=1.22",
+]
+
+[project.optional-dependencies]
+beam = ["torchaudio>=2.0"]
+dev = [
+    "pytest>=7.0",
+    "pytest-cov>=4.0",
+    "ruff>=0.1.0",
+]
+
+[tool.hatch.version]
+path = "src/captcha_solver/_version.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/captcha_solver"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
