@@ -19,6 +19,8 @@ classDiagram
         +early_stopping: bool = True
         +patience: int = 10
         +augment: bool = False
+        +scheduler: str = "reduce_on_plateau"
+        +train_data_pattern: str = "data/train/*.png"
         +device: str = "auto"
     }
 
@@ -51,6 +53,7 @@ classDiagram
         +output_proj: Linear
         +seq_len: int
         +forward(x: Tensor) Tensor
+        -_init_weights() void
     }
 
     class CaptchaDataset {
@@ -69,7 +72,7 @@ classDiagram
         +optimizer: Adadelta
         +criterion: CTCLoss
         +history: list[dict]
-        +fit(image_paths) list[dict]
+        +fit(image_paths?) list[dict]
         +save(path: str)
     }
 
@@ -104,9 +107,9 @@ classDiagram
 | `SolverConfig` | config.py | 학습에 필요한 모든 설정값을 모아둔 곳 |
 | `ModelConfig` | config.py | 신경망 구조(레이어 크기 등)를 정의하는 설정 |
 | `LabelCodec` | codec.py | 문자("0"~"9")를 숫자(0~9)로 변환하고 역변환 |
-| `CaptchaCRNN` | model.py | 실제 신경망. 이미지를 받아서 문자를 예측 |
+| `CaptchaCRNN` | model.py | 실제 신경망. 이미지를 받아서 문자를 예측 (가중치 자동 초기화) |
 | `CaptchaDataset` | dataset.py | 이미지 파일들을 PyTorch가 읽을 수 있는 형태로 변환 |
-| `Trainer` | trainer.py | 모델을 학습시키는 전체 과정을 관리 |
+| `Trainer` | trainer.py | 모델을 학습시키는 전체 과정을 관리 (Adadelta 옵티마이저, tqdm 진행 바) |
 | `Predictor` | predictor.py | 학습된 모델로 새 캡차를 인식 |
 
 ## 사용자가 직접 다루는 클래스

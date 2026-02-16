@@ -15,6 +15,7 @@ ENV/
 *.pth
 *.h5
 checkpoints/
+data/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/

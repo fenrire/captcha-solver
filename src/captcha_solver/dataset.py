@@ -25,8 +25,8 @@ class CaptchaDataset(Dataset):
         self,
         image_paths: Sequence[str | Path],
         codec: LabelCodec,
-        img_width: int = 200,
-        img_height: int = 50,
+        img_width: int = 150,
+        img_height: int = 35,
         transform: T.Compose | None = None,
     ) -> None:
         self.image_paths = [Path(p) for p in image_paths]
@@ -47,7 +47,8 @@ class CaptchaDataset(Dataset):
         image = Image.open(path).convert("RGB")
         image = self.transform(image)
 
-        label_text = path.stem
+        # "00922_1.png" → "00922" (중복 방지 접미사 제거)
+        label_text = path.stem.split("_")[0]
         label_encoded = self.codec.encode(label_text)
         label_tensor = torch.tensor(label_encoded, dtype=torch.long)
 

@@ -39,6 +39,10 @@ class SolverConfig:
     early_stopping: bool = True
     patience: int = 10
 
+    # 학습 데이터 경로 (glob 패턴)
+    train_data_pattern: str = "data/train/*.png"
+
+
     # 데이터 증강
     augment: bool = False
 

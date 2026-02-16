@@ -8,6 +8,7 @@ from typing import Callable
 import numpy as np
 import torch
 import torch.nn as nn
+from tqdm import tqdm
 from torch.utils.data import DataLoader
 
 from captcha_solver.codec import LabelCodec
@@ -63,7 +64,7 @@ class Trainer:
 
     def fit(
         self,
-        image_paths: list[str],
+        image_paths: list[str] | None = None,
         progress_callback: Callable[[dict], None] | None = None,
     ) -> list[dict[str, float]]:
         """
@@ -71,11 +72,21 @@ class Trainer:
 
         Args:
             image_paths: 캡차 이미지 경로 리스트. 파일명 stem이 라벨.
+                         None이면 config.train_data_pattern으로 자동 탐색.
             progress_callback: 에폭마다 호출될 콜백 (메트릭 dict 전달).
 
         Returns:
             학습 히스토리 (에폭별 메트릭 리스트).
         """
+        if image_paths is None:
+            import glob
+            image_paths = sorted(glob.glob(self.config.train_data_pattern))
+            if not image_paths:
+                raise FileNotFoundError(
+                    f"'{self.config.train_data_pattern}' 패턴에 일치하는 이미지가 없습니다."
+                )
+            print(f"Found {len(image_paths)} images from '{self.config.train_data_pattern}'")
+
         if self.config.seed is not None:
             torch.manual_seed(self.config.seed)
             random.seed(self.config.seed)
@@ -83,10 +94,16 @@ class Trainer:
 
         train_loader, val_loader = self._build_dataloaders(image_paths)
 
-        for epoch in range(1, self.config.epochs + 1):
+        epoch_bar = tqdm(
+            range(1, self.config.epochs + 1),
+            desc="Training",
+            unit="epoch",
+        )
+
+        for epoch in epoch_bar:
             t0 = time.time()
 
-            train_loss = self._train_epoch(train_loader)
+            train_loss = self._train_epoch(train_loader, epoch_bar)
             val_loss, val_accuracy = self._validate_epoch(val_loader)
 
             elapsed = time.time() - t0
@@ -110,17 +127,14 @@ class Trainer:
             }
             self.history.append(metrics)
 
+            epoch_bar.set_postfix(
+                loss=f"{train_loss:.4f}",
+                val_loss=f"{val_loss:.4f}",
+                acc=f"{val_accuracy:.1%}",
+            )
+
             if progress_callback:
                 progress_callback(metrics)
-            else:
-                print(
-                    f"Epoch {epoch}/{self.config.epochs} - "
-                    f"train_loss: {train_loss:.4f} - "
-                    f"val_loss: {val_loss:.4f} - "
-                    f"val_acc: {val_accuracy:.4f} - "
-                    f"lr: {metrics['lr']:.2e} - "
-                    f"{elapsed:.1f}s"
-                )
 
             if val_loss < self.best_val_loss:
                 self.best_val_loss = val_loss
@@ -134,10 +148,11 @@ class Trainer:
                 self.config.early_stopping
                 and self.epochs_without_improvement >= self.config.patience
             ):
-                print(f"Early stopping at epoch {epoch}")
+                epoch_bar.write(f"Early stopping at epoch {epoch}")
                 self._load_checkpoint("best.pt")
                 break
 
+        epoch_bar.close()
         return self.history
 
     def save(self, path: str | Path) -> None:
@@ -152,12 +167,19 @@ class Trainer:
             path,
         )
 
-    def _train_epoch(self, loader: DataLoader) -> float:
+    def _train_epoch(self, loader: DataLoader, epoch_bar=None) -> float:
         self.model.train()
         total_loss = 0.0
         num_samples = 0
 
-        for batch in loader:
+        batch_bar = tqdm(
+            loader,
+            desc="  Batches",
+            unit="batch",
+            leave=False,
+        )
+
+        for batch in batch_bar:
             images = batch["images"].to(self.device)
             labels = batch["labels"]
             label_lengths = batch["label_lengths"]
@@ -181,6 +203,7 @@ class Trainer:
 
             total_loss += loss.item() * N
             num_samples += N
+            batch_bar.set_postfix(loss=f"{total_loss / num_samples:.4f}")
 
         return total_loss / num_samples
 
